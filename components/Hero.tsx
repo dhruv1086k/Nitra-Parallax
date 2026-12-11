@@ -1,28 +1,67 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { preload } from "react-dom";
+import { useLenis } from "lenis/react";
 import Link from "next/link";
 
-/**
- * NITRA hero — necklace drop + left copy.
- * Hero only (no navbar). Fully self-contained: styles are embedded below,
- * so nothing else in the project needs to change.
- *
- * Fonts (all taken from your layout.tsx variables):
- *   "Some things"        -> Fraunces        (--font-heading)
- *   "are kept forever."  -> Mileast Italic  (--font-heading-italic)
- *   everything else      -> Poppins         (--font-poppins / --font-sans)
- *
- * Needs three images in /public/images (lotus-heading.png is already in your project):
- *   lotus-heading.png         (gold lotus at the bottom)
- *   hero-empty-stand.png      (velvet stand, background)
- *   hero-necklace-cutout.png  (transparent necklace, same frame as the stand)
- *
- * If your own navbar is fixed/sticky and takes up space, set the CSS variable
- * --nitra-nav-h on the section (e.g. 80px) so the hero fits the remaining height.
- */
+const STAND = "/images/hero-empty-stand.png";
+const NECKLACE = "/images/hero-necklace-cutout.png";
+
+/* Resolves once an <img> has fully downloaded and decoded (or failed). */
+function whenReady(img: HTMLImageElement | null) {
+  if (!img) return Promise.resolve();
+  const loaded =
+    img.complete && img.naturalWidth > 0
+      ? Promise.resolve()
+      : new Promise<void>((res) => {
+          img.addEventListener("load", () => res(), { once: true });
+          img.addEventListener("error", () => res(), { once: true });
+        });
+  return loaded.then(() => img.decode().catch(() => {}));
+}
 
 export default function Hero() {
   const root = useRef<HTMLElement>(null);
+  const standImg = useRef<HTMLImageElement>(null);
+  const necklaceImg = useRef<HTMLImageElement>(null);
+  const [ready, setReady] = useState(false);
+  const [loaderGone, setLoaderGone] = useState(false);
+  const lenis = useLenis();
+
+  // Ask the browser to fetch both hero images as early as possible
+  preload(STAND, { as: "image", fetchPriority: "high" });
+  preload(NECKLACE, { as: "image", fetchPriority: "high" });
+
+  // Hold the loader (and the drop animation) until both images are ready.
+  // A safety timeout makes sure a slow network never leaves the loader stuck.
+  useEffect(() => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      setReady(true);
+    };
+    Promise.all([
+      whenReady(standImg.current),
+      whenReady(necklaceImg.current),
+    ]).then(finish);
+    const t = setTimeout(finish, 10000);
+    return () => {
+      done = true;
+      clearTimeout(t);
+    };
+  }, []);
+
+  // No scrolling behind the loader
+  useEffect(() => {
+    if (loaderGone) {
+      lenis?.start();
+      document.documentElement.style.overflow = "";
+    } else {
+      lenis?.stop();
+      document.documentElement.style.overflow = "hidden";
+    }
+  }, [loaderGone, lenis]);
 
   // gentle scroll parallax on the stand + necklace layers
   useEffect(() => {
@@ -30,34 +69,58 @@ export default function Hero() {
       ".nh-photo, .nh-necklace",
     );
     if (!layers?.length) return;
+    // On mobile the photo sits flush under the navbar, so pushing it down
+    // would open a gap above it — keep it still there.
+    const mobile = window.matchMedia("(max-width: 760px)");
     let frame = 0;
     const onScroll = () => {
       if (frame) cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const y = Math.min(window.scrollY * 0.14, 100);
+        const y = mobile.matches ? 0 : Math.min(window.scrollY * 0.14, 100);
         layers.forEach(
           (l) => (l.style.transform = `translate3d(0, ${y}px, 0)`),
         );
       });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
+    mobile.addEventListener("change", onScroll);
     onScroll();
     return () => {
       window.removeEventListener("scroll", onScroll);
+      mobile.removeEventListener("change", onScroll);
       if (frame) cancelAnimationFrame(frame);
     };
   }, []);
 
   return (
-    <section ref={root} id="home" className="nh-hero">
+    <section
+      ref={root}
+      id="home"
+      className={`nh-hero${ready ? " is-ready" : ""}`}
+    >
       <style dangerouslySetInnerHTML={{ __html: css }} />
 
+      {!loaderGone && (
+        <div
+          className="nh-loader"
+          role="status"
+          aria-label="Loading"
+          onTransitionEnd={(e) =>
+            e.target === e.currentTarget && setLoaderGone(true)
+          }
+        >
+          <img src="/images/logo.png" alt="" className="nh-loader-logo" />
+          <span className="nh-loader-word">NITRA</span>
+          <span className="nh-loader-bar" />
+        </div>
+      )}
+
       <div className="nh-photo" aria-hidden="true">
-        <img src="/images/hero-empty-stand.png" alt="" />
+        <img ref={standImg} src={STAND} alt="" fetchPriority="high" />
       </div>
       <div className="nh-tint" aria-hidden="true" />
       <div className="nh-necklace" aria-hidden="true">
-        <img src="/images/hero-necklace-cutout.png" alt="" />
+        <img ref={necklaceImg} src={NECKLACE} alt="" fetchPriority="high" />
       </div>
       <div className="nh-shade" aria-hidden="true" />
 
@@ -203,6 +266,22 @@ const css = `
 @keyframes nh-copy-arrive{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
 @keyframes nh-necklace-arrive{from{transform:translate3d(0,-112vh,0)}to{transform:translate3d(0,0,0)}}
 
+/* intro loader — animations below stay paused until .is-ready */
+.nh-hero:not(.is-ready) .nh-photo img,
+.nh-hero:not(.is-ready) .nh-necklace img,
+.nh-hero:not(.is-ready) .nh-copy{animation-play-state:paused}
+.nh-loader{
+  position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  background:#fbf3ec;transition:opacity .6s ease,visibility .6s;
+}
+.nh-hero.is-ready .nh-loader{opacity:0;visibility:hidden;pointer-events:none}
+.nh-loader-logo{width:44px;height:52px;object-fit:contain;animation:nh-loader-pulse 1.6s ease-in-out infinite}
+.nh-loader-word{font-family:var(--font-serif,Georgia,serif);font-weight:700;font-size:20px;letter-spacing:.3em;color:#3a2112;margin-right:-.3em}
+.nh-loader-bar{position:relative;width:120px;height:1px;margin-top:6px;overflow:hidden;background:rgba(189,135,57,.25)}
+.nh-loader-bar::after{content:"";position:absolute;inset:0;width:40%;background:#bd8739;animation:nh-loader-slide 1.1s ease-in-out infinite}
+@keyframes nh-loader-pulse{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes nh-loader-slide{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+
 @media (max-width:1100px){
   .nh-copy{margin-left:6vw}
   .nh-copy h1{font-size:clamp(46px,5.4vw,80px)}
@@ -210,7 +289,7 @@ const css = `
 @media (max-width:760px){
   .nh-hero{align-items:flex-end;height:max(calc(100svh - var(--nitra-nav-h,0px)),780px);max-height:none}
   /* stand + necklace in the top half, text clear below */
-  .nh-photo,.nh-necklace{inset:auto;top:44px;left:-84vw;right:auto;width:190vw;height:107vw}
+  .nh-photo,.nh-necklace{inset:auto;top:0;left:-84vw;right:auto;width:190vw;height:107vw}
   .nh-photo{-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent 100%);mask-image:linear-gradient(180deg,#000 72%,transparent 100%)}
   .nh-photo img,.nh-necklace img{height:100%}
   .nh-shade{background:linear-gradient(0deg,rgba(22,2,5,.88),rgba(22,2,5,.25) 62%,transparent)}
@@ -222,5 +301,6 @@ const css = `
 }
 @media (prefers-reduced-motion:reduce){
   .nh-photo img,.nh-necklace img,.nh-copy{animation:none}
+  .nh-loader-logo,.nh-loader-bar::after{animation:none}
 }
 `;
