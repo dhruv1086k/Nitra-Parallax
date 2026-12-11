@@ -7,12 +7,26 @@ import {
   Phone,
   MapPin,
 } from "lucide-react";
+import Link from "next/link";
 import Reveal from "./Reveal";
+import { shopHref } from "@/lib/data";
+
+const hrefs: Record<string, string> = {
+  "Shop All": "/shop",
+  "New Arrivals": shopHref({ new: "1" }),
+  Necklaces: shopHref({ category: "Necklaces" }),
+  Earrings: shopHref({ category: "Earrings" }),
+  Bangles: shopHref({ category: "Bangles" }),
+  Rings: shopHref({ category: "Rings" }),
+  "Bridal Sets": shopHref({ category: "Bridal Sets" }),
+  "Our Story": "/#story",
+};
 
 const cols = [
   {
     h: "Shop",
     l: [
+      "Shop All",
       "New Arrivals",
       "Necklaces",
       "Earrings",
@@ -73,12 +87,12 @@ export default function Footer() {
             <ul className="font-sans-m space-y-2.5 text-[12.5px]">
               {c.l.map((x) => (
                 <li key={x}>
-                  <a
-                    href="#"
+                  <Link
+                    href={hrefs[x] ?? "#"}
                     className="inline-block transition-all hover:translate-x-1 hover:text-white"
                   >
                     {x}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>

@@ -17,7 +17,7 @@ export default function Story() {
         transition={{ duration: 2.2, ease: [0.22, 1, 0.36, 1] }}
       >
         <SafeImg
-          src="/images/story.webp"
+          src="/images/story.jpg"
           alt="Our story"
           className="h-full w-full object-cover"
         />

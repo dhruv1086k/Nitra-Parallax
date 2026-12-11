@@ -1,6 +1,9 @@
 "use client";
+import Link from "next/link";
 import { motion } from "framer-motion";
-import { categories } from "@/lib/data";
+import { categories, shopHref } from "@/lib/data";
+
+const MotionLink = motion.create(Link);
 import SafeImg from "./SafeImg";
 
 const pts = Array.from({ length: 160 }, (_, k) => {
@@ -18,9 +21,9 @@ export default function Categories() {
     >
       <div className="grid grid-cols-3 gap-y-8 sm:grid-cols-4 lg:grid-cols-7">
         {categories.map((c, n) => (
-          <motion.a
+          <MotionLink
             key={c.name}
-            href="#favourites"
+            href={shopHref({ category: c.name })}
             className="group flex flex-col items-center"
             initial={{ opacity: 1, y: 0 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -50,7 +53,7 @@ export default function Categories() {
             <span className="font-sans-m mt-4 text-[16px] font-medium text-[#3a2112] sm:text-[17px]">
               {c.name}
             </span>
-          </motion.a>
+          </MotionLink>
         ))}
       </div>
     </section>

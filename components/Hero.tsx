@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import Link from "next/link";
 
 /**
  * NITRA hero — necklace drop + left copy.
@@ -11,10 +12,10 @@ import { useEffect, useRef } from "react";
  *   "are kept forever."  -> Mileast Italic  (--font-heading-italic)
  *   everything else      -> Poppins         (--font-poppins / --font-sans)
  *
- * Needs three images in /public/images (lotus-heading.webp is already in your project):
- *   lotus-heading.webp         (gold lotus at the bottom)
- *   hero-empty-stand.webp      (velvet stand, background)
- *   hero-necklace-cutout.webp  (transparent necklace, same frame as the stand)
+ * Needs three images in /public/images (lotus-heading.png is already in your project):
+ *   lotus-heading.png         (gold lotus at the bottom)
+ *   hero-empty-stand.png      (velvet stand, background)
+ *   hero-necklace-cutout.png  (transparent necklace, same frame as the stand)
  *
  * If your own navbar is fixed/sticky and takes up space, set the CSS variable
  * --nitra-nav-h on the section (e.g. 80px) so the hero fits the remaining height.
@@ -52,11 +53,11 @@ export default function Hero() {
       <style dangerouslySetInnerHTML={{ __html: css }} />
 
       <div className="nh-photo" aria-hidden="true">
-        <img src="/images/hero-empty-stand.webp" alt="" />
+        <img src="/images/hero-empty-stand.png" alt="" />
       </div>
       <div className="nh-tint" aria-hidden="true" />
       <div className="nh-necklace" aria-hidden="true">
-        <img src="/images/hero-necklace-cutout.webp" alt="" />
+        <img src="/images/hero-necklace-cutout.png" alt="" />
       </div>
       <div className="nh-shade" aria-hidden="true" />
 
@@ -74,7 +75,7 @@ export default function Hero() {
           <br />
           handcrafted with heritage, care, and love.
         </p>
-        <a className="nh-cta" href="#collections">
+        <Link className="nh-cta" href="/shop">
           <span className="nh-cta-label">Explore Collections</span>
           <span className="nh-cta-arrow">
             <svg
@@ -89,11 +90,11 @@ export default function Hero() {
               <path d="M0 5h26M22 1l4 4-4 4" />
             </svg>
           </span>
-        </a>
+        </Link>
       </div>
 
       <div className="nh-base" aria-hidden="true">
-        <img src="/images/lotus-heading.webp" alt="" />
+        <img src="/images/lotus-heading.png" alt="" />
       </div>
     </section>
   );

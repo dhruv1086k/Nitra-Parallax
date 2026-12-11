@@ -1,7 +1,10 @@
 "use client";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Flower2 } from "lucide-react";
-import { occasions } from "@/lib/data";
+import { occasions, shopHref } from "@/lib/data";
+
+const MotionLink = motion.create(Link);
 import SafeImg from "./SafeImg";
 import Reveal from "./Reveal";
 import HeadingLotus from "./HeadingLotus";
@@ -25,9 +28,9 @@ export default function Occasions() {
       </Reveal>
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
         {occasions.map((o, n) => (
-          <motion.a
+          <MotionLink
             key={o.name}
-            href="#"
+            href={shopHref({ occasion: o.name })}
             className="group relative block h-[340px] overflow-hidden border border-[#bd8739] bg-gradient-to-br from-[#f1d9c6] to-[#e4bf9f] p-[3px] shadow-[0_8px_24px_rgba(71,39,14,0.08)] sm:h-[370px]"
             style={{ borderRadius: "48% 48% 14px 14px / 24% 24% 14px 14px" }}
             initial={{ opacity: 0, y: 30 }}
@@ -59,7 +62,7 @@ export default function Occasions() {
                 </span>
               </div>
             </div>
-          </motion.a>
+          </MotionLink>
         ))}
       </div>
     </section>

@@ -1,6 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useLenis } from "lenis/react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Search,
@@ -15,17 +18,45 @@ import {
   X,
 } from "lucide-react";
 import { useStore } from "./Store";
-import { collections } from "@/lib/data";
+import { collections, inr, searchProducts, shopHref } from "@/lib/data";
+import SafeImg from "./SafeImg";
 
-const links = ["New Arrivals", "Necklaces", "Earrings", "Bangles", "Rings"];
+const links = [
+  { label: "Shop All", href: "/shop" },
+  { label: "New Arrivals", href: shopHref({ new: "1" }) },
+  { label: "Necklaces", href: shopHref({ category: "Necklaces" }) },
+  { label: "Earrings", href: shopHref({ category: "Earrings" }) },
+  { label: "Bangles", href: shopHref({ category: "Bangles" }) },
+  { label: "Rings", href: shopHref({ category: "Rings" }) },
+];
+const popular = ["Jhumkas", "Bridal", "Kundan", "Temple", "Pearl"];
 
 export default function Header() {
-  const { bag, wish, toast } = useStore();
+  const { bagCount, wish, toast, openPanel } = useStore();
+  const router = useRouter();
+  const lenis = useLenis();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
   const [q, setQ] = useState("");
+
+  const suggestions = useMemo(
+    () => (q.trim() ? searchProducts(q).slice(0, 5) : []),
+    [q],
+  );
+  const goSearch = (term: string) => {
+    setSearch(false);
+    router.push(term.trim() ? shopHref({ q: term.trim() }) : "/shop");
+  };
+  useEffect(() => {
+    if (search || menu) lenis?.stop();
+    else lenis?.start();
+    const onKey = (e: KeyboardEvent) =>
+      e.key === "Escape" && (setSearch(false), setMenu(false));
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [search, menu, lenis]);
 
   useEffect(() => {
     const f = () => setScrolled(window.scrollY > 40);
@@ -70,9 +101,13 @@ export default function Header() {
             <Menu size={22} />
           </button>
 
-          <a href="#" className="group flex items-center gap-2 leading-none">
+          <Link
+            href="/"
+            aria-label="Nitra home"
+            className="group flex items-center gap-2 leading-none"
+          >
             <Image
-              src="/images/logo.webp"
+              src="/images/logo.png"
               alt=""
               width={34}
               height={40}
@@ -86,13 +121,13 @@ export default function Header() {
                 JEWELS WITH A STORY
               </span>
             </span>
-          </a>
+          </Link>
 
-          <nav className="font-sans-m hidden items-center gap-8 text-[13px] font-medium text-[#3a2112] md:flex">
+          <nav className="font-sans-m hidden items-center gap-5 text-[13px] lg:gap-8 font-medium text-[#3a2112] md:flex">
             {links.map((l) => (
-              <a key={l} href="#" className="link-u">
-                {l}
-              </a>
+              <Link key={l.label} href={l.href} className="link-u">
+                {l.label}
+              </Link>
             ))}
             <div
               className="relative"
@@ -117,21 +152,22 @@ export default function Header() {
                   >
                     {collections.map((c) => (
                       <li key={c}>
-                        <a
-                          href="#"
+                        <Link
+                          href={shopHref({ collection: c })}
+                          onClick={() => setOpen(false)}
                           className="font-sans-m block px-5 py-2 text-[13px] transition-all hover:bg-[#f4e5d8] hover:pl-7"
                         >
                           {c}
-                        </a>
+                        </Link>
                       </li>
                     ))}
                   </motion.ul>
                 )}
               </AnimatePresence>
             </div>
-            <a href="#story" className="link-u">
+            <Link href="/#story" className="link-u">
               Our Story
-            </a>
+            </Link>
           </nav>
 
           <div className="flex items-center gap-4 text-[#3a2112]">
@@ -152,26 +188,36 @@ export default function Header() {
             <button
               className="icon-btn relative"
               aria-label="Wishlist"
-              onClick={() => toast(`${wish.length} item(s) in your wishlist`)}
+              onClick={() => openPanel("wish")}
             >
               <Heart
                 size={18}
                 className={wish.length ? "fill-[#9a3a2a] text-[#9a3a2a]" : ""}
               />
+              {wish.length > 0 && (
+                <motion.span
+                  key={wish.length}
+                  initial={{ scale: 1.8 }}
+                  animate={{ scale: 1 }}
+                  className="absolute -right-2 -top-2 grid h-4 w-4 place-items-center rounded-full bg-[#9a3a2a] text-[9px] text-white"
+                >
+                  {wish.length}
+                </motion.span>
+              )}
             </button>
             <button
               className="icon-btn relative"
               aria-label="Bag"
-              onClick={() => toast(`${bag.length} item(s) in your bag`)}
+              onClick={() => openPanel("bag")}
             >
               <ShoppingBag size={18} />
               <motion.span
-                key={bag.length}
+                key={bagCount}
                 initial={{ scale: 1.8 }}
                 animate={{ scale: 1 }}
                 className="absolute -right-2 -top-2 grid h-4 w-4 place-items-center rounded-full bg-[#3a2112] text-[9px] text-white"
               >
-                {bag.length}
+                {bagCount}
               </motion.span>
             </button>
           </div>
@@ -198,10 +244,7 @@ export default function Header() {
                 className="mx-auto flex max-w-2xl items-center gap-3 border-b border-[#3a2112] pb-3"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  setSearch(false);
-                  toast(
-                    q ? `Searching for “${q}”…` : "Type something to search",
-                  );
+                  goSearch(q);
                 }}
               >
                 <Search size={20} />
@@ -212,10 +255,76 @@ export default function Header() {
                   placeholder="Search jhumkas, chokers, bridal sets…"
                   className="font-sans-m w-full bg-transparent text-xl outline-none placeholder:text-[#a58870]"
                 />
-                <button type="button" onClick={() => setSearch(false)}>
+                <button
+                  type="button"
+                  aria-label="Close search"
+                  onClick={() => setSearch(false)}
+                >
                   <X size={20} />
                 </button>
               </form>
+              <div className="font-sans-m mx-auto mt-5 max-w-2xl">
+                {!q.trim() ? (
+                  <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-[#6b4a35]">
+                    <span className="mr-1">Popular:</span>
+                    {popular.map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => goSearch(t)}
+                        className="rounded-full border border-[#d9bfa8] px-3 py-1 text-[#3a2112] transition hover:border-[#3a2112]"
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                ) : suggestions.length ? (
+                  <>
+                    <ul className="divide-y divide-[#ecd9c8]">
+                      {suggestions.map((p) => (
+                        <li key={p.id}>
+                          <button
+                            type="button"
+                            onClick={() => goSearch(p.name)}
+                            className="flex w-full items-center gap-4 py-2.5 text-left transition hover:bg-[#f4e5d8]"
+                          >
+                            <span className="h-12 w-10 shrink-0 overflow-hidden rounded-[4px] bg-[#e8cdb6]">
+                              <SafeImg
+                                src={p.img}
+                                alt=""
+                                className="h-full w-full object-cover"
+                              />
+                            </span>
+                            <span className="flex-1">
+                              <span className="font-heading block text-[15px] text-[#2f1a0d]">
+                                {p.name}
+                              </span>
+                              <span className="block text-[11.5px] text-[#8a6c58]">
+                                {p.sub}
+                              </span>
+                            </span>
+                            <span className="text-[13px] font-semibold text-[#2f1a0d]">
+                              {inr(p.price)}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    <button
+                      type="button"
+                      onClick={() => goSearch(q)}
+                      className="link-u mt-4 text-[13px] text-[#9a5a1e]"
+                    >
+                      See all results for “{q.trim()}”
+                    </button>
+                  </>
+                ) : (
+                  <p className="text-[13px] text-[#8a6c58]">
+                    No pieces match “{q.trim()}”. Try “jhumkas”, “kundan” or
+                    “bridal”.
+                  </p>
+                )}
+              </div>
             </motion.div>
           </motion.div>
         )}
@@ -225,19 +334,37 @@ export default function Header() {
             animate={{ x: 0 }}
             exit={{ x: "-100%" }}
             transition={{ type: "tween", duration: 0.4 }}
-            className="fixed inset-0 z-[95] bg-[#fbf3ec] p-8"
+            data-lenis-prevent
+            className="fixed inset-0 z-[95] overflow-y-auto bg-[#fbf3ec] p-8"
           >
             <button onClick={() => setMenu(false)} className="mb-8">
               <X size={24} />
             </button>
             <ul className="font-sans-m space-y-5 text-xl font-medium text-[#3a2112]">
-              {[...links, "Collections", "Our Story"].map((l) => (
-                <li key={l}>
-                  <a href="#" onClick={() => setMenu(false)}>
-                    {l}
-                  </a>
+              {[...links, { label: "Our Story", href: "/#story" }].map((l) => (
+                <li key={l.label}>
+                  <Link href={l.href} onClick={() => setMenu(false)}>
+                    {l.label}
+                  </Link>
                 </li>
               ))}
+              <li className="pt-3">
+                <p className="mb-3 text-[12px] tracking-[0.18em] text-[#8a6c58]">
+                  COLLECTIONS
+                </p>
+                <ul className="space-y-3 text-[16px] font-normal">
+                  {collections.map((c) => (
+                    <li key={c}>
+                      <Link
+                        href={shopHref({ collection: c })}
+                        onClick={() => setMenu(false)}
+                      >
+                        {c}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </li>
             </ul>
           </motion.div>
         )}

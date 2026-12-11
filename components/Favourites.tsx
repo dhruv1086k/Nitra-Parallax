@@ -1,5 +1,6 @@
 "use client";
 import { useRef } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
@@ -16,7 +17,7 @@ import HeadingLotus from "./HeadingLotus";
 
 export default function Favourites() {
   const row = useRef<HTMLDivElement>(null);
-  const { wish, toggleWish, addToBag, toast } = useStore();
+  const { wish, toggleWish, addToBag } = useStore();
   const scroll = (d: number) =>
     row.current?.scrollBy({ left: d * 440, behavior: "smooth" });
 
@@ -45,7 +46,7 @@ export default function Favourites() {
           ref={row}
           className="no-scrollbar flex flex-1 touch-pan-x snap-x snap-mandatory gap-[9px] overflow-x-auto overscroll-x-contain scroll-smooth"
         >
-          {products.map((p, n) => {
+          {products.slice(0, 8).map((p, n) => {
             const liked = wish.includes(p.id);
             return (
               <motion.article
@@ -119,16 +120,13 @@ export default function Favourites() {
       </div>
 
       <Reveal className="mt-6 text-center">
-        <button
-          onClick={() => toast("Full catalogue coming soon")}
-          className="btn-outline group"
-        >
+        <Link href="/shop" className="btn-outline group">
           View All Jewellery{" "}
           <ArrowRight
             size={14}
             className="transition-transform group-hover:translate-x-1"
           />
-        </button>
+        </Link>
       </Reveal>
     </section>
   );
